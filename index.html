@@ -2,101 +2,80 @@ import re
 import sys
 from pathlib import Path
 
-if len(sys.argv) < 2:
-    sys.exit("Usage: python fix_chessforge.py input.html")
+src_arg = sys.argv[1] if len(sys.argv) >= 2 else "index.html"
+src_path = Path(src_arg)
+if not src_path.exists():
+    sys.exit(f"Файл не найден: {src_path}. Запуск: python fix_chessforge.py ваш_файл.html")
 
-src_path = Path(sys.argv[1])
 s = src_path.read_text(encoding="utf-8-sig")
+s = re.sub(r"^```html\s*|```\s*$", "", s.strip(), flags=re.IGNORECASE)
 
-s = re.sub(r"^\s*```(?:html)?\s*\r?\n|\r?\n\s*```\s*$", "", s, flags=re.IGNORECASE)
-
+# 1. Карточки рейтинга + мобильное меню
 cards = "".join(
     f'<div class="bg-[#1c1a17] border border-[#36332e] rounded-xl p-3">'
     f'<div class="text-[11px] text-[#a9a49c]">{n} Elo</div>'
-    f'<div class="text-xl font-extrabold mono text-[#9ee05b]" id="elo{i}">1200</div>'
-    f"</div>\n"
+    f'<div class="text-xl font-extrabold mono text-[#9ee05b]" id="elo{i}">1200</div></div>\n'
     for n, i in [("Blitz", "Blitz"), ("Bullet", "Bullet"), ("Ultra", "Ultra")]
 )
 nav = "".join(
     f'<button data-tab="{t}" class="mobile-nav-btn py-3 text-[11px] font-semibold">{n}</button>'
     for t, n in [
-        ("play", "Play"),
-        ("bots", "Bots"),
-        ("coaches", "Coaches"),
-        ("online", "Online"),
-        ("tournaments", "Tournaments"),
-        ("account", "Account"),
+        ("play", "Играть"),
+        ("bots", "Боты"),
+        ("coaches", "Тренеры"),
+        ("online", "Онлайн"),
+        ("tournaments", "Турниры"),
+        ("account", "Аккаунт"),
     ]
 )
-
-pattern_cards = r'<div class="bg-\[#1c1a17\] border border-\[#36332e\] rounded-xl p-3">\s*(?=<!-- Auth modal)'
-if re.search(pattern_cards, s):
-    s, n = re.subn(
-        pattern_cards,
-        cards
-        + '</div></div></section></main>\n'
-        + '<nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 bg-[#1d1b18] border-t border-[#3a3732]">'
-        + nav
-        + "</nav>\n",
-        s,
-        count=1,
-    )
-    assert n == 1, f"Expected 1 markup replacement, got: {n}"
-
-pattern_board = r"(el\.appendChild\(sq\);\s*\}\n)(\s*// Account \(real)"
-if re.search(pattern_board, s):
-    s, n = re.subn(pattern_board, r"\1    }\n\2", s, count=1)
-    assert n == 1, f"Expected 1 renderBoard replacement, got: {n}"
-
-start_marker = "    // Account\n    const AVATARS"
-end_marker = "    // Settings\n    function openSettings"
-if start_marker in s and end_marker in s:
-    a = s.index(start_marker)
-    b = s.index(end_marker, a)
-    s = s[:a] + s[b:]
-
-replacements = [
-    ("state.selected = [r, c]; renderBoard(); });", "state.selected = [r, c]; });"),
-    ("Brilliant !!, Great ★, Blunder ??", "★ Best, ?! Inaccuracy, ?? Blunder"),
-    ("<span>${idx+1}. ${s.name}</span>", "<span>${idx+1}. ${escapeHtml(s.name)}</span>"),
-    (
-        "localStorage.setItem('chessforge_accounts_v2', JSON.stringify(accountsStore));",
-        "localStorage.setItem('chessforge_accounts_v2', JSON.stringify(accountsStore));\n        localStorage.setItem('chessforge_settings', JSON.stringify(state.settings));",
-    ),
-    (
-        "state.settings.sound = document.getElementById('toggleSoundModal').checked;",
-        "state.settings.sound = document.getElementById('toggleSoundModal').checked;\n      saveProfile();",
-    ),
-    (
-        "syncSettingsUI();\n      showToast(state.settings.voice",
-        "syncSettingsUI();\n      saveProfile();\n      showToast(state.settings.voice",
-    ),
-]
-for old, new in replacements:
-    if new not in s:
-        s = s.replace(old, new)
-
-# Music toggle CSS
-music_css = "#musicToggle{width:auto;accent-color:var(--accent);transform:scale(1.25);cursor:pointer}"
-if "id=\"musicToggle\"" not in s or music_css not in s:
-    if "</style>" in s and music_css not in s:
-        s = s.replace("</style>", f"\n{music_css}\n</style>", 1)
-
-# Music toggle HTML
-music_html = (
-    '<label class="row" style="cursor:pointer">'
-    '<span>BGM</span>'
-    '<input id="musicToggle" type="checkbox">'
-    "</label>"
+s, n = re.subn(
+    r'<div class="bg-\[#1c1a17\] border border-\[#36332e\] rounded-xl p-3">\s*(?=<!-- Модалка входа)',
+    lambda m: cards
+    + '</div></div></section></main>\n<nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 grid grid-cols-6 bg-[#1d1b18] border-t border-[#3a3732]">'
+    + nav
+    + "</nav>\n",
+    s,
 )
-if 'id="musicToggle"' not in s:
-    if "</details>" in s:
-        s = s.replace("</details>", f"  {music_html}\n</details>", 1)
-    elif "</body>" in s:
-        s = s.replace("</body>", f"{music_html}\n</body>", 1)
+if n != 1:
+    print(f"Предупреждение: блок разметки заменён {n} раз(а)")
 
+# 2. Закрытие renderBoard
+s, n = re.subn(
+    r"(el\.appendChild\(sq\);\s*\}\n)(\s*// Аккаунт \(реальная)",
+    r"\1    }\n\2",
+    s,
+)
+if n != 1:
+    print(f"Предупреждение: renderBoard заменён {n} раз(а)")
+
+# 3. Удаление дублей функций аккаунта
+a = s.find("    // Аккаунт\n    const AVATARS")
+b = s.find("    // Настройки\n    function openSettings")
+if a != -1 and b != -1 and a < b:
+    s = s[:a] + s[b:]
+else:
+    print("Предупреждение: блок дублей аккаунта не найден")
+
+# 4. Мелкие правки
+s = s.replace("state.selected = [r, c]; renderBoard(); });", "state.selected = [r, c]; });")
+s = s.replace("Блестящий !!, Отличный ★, Зевок ??", "★ Лучший, ?! Неточность, ?? Зевок")
+s = s.replace("<span>${idx+1}. ${s.name}</span>", "<span>${idx+1}. ${escapeHtml(s.name)}</span>")
+s = s.replace(
+    "localStorage.setItem('chessforge_accounts_v2', JSON.stringify(accountsStore));",
+    "localStorage.setItem('chessforge_accounts_v2', JSON.stringify(accountsStore));\n        localStorage.setItem('chessforge_settings', JSON.stringify(state.settings));",
+)
+s = s.replace(
+    "state.settings.sound = document.getElementById('toggleSoundModal').checked;",
+    "state.settings.sound = document.getElementById('toggleSoundModal').checked;\n      saveProfile();",
+)
+s = s.replace(
+    "syncSettingsUI();\n      showToast(state.settings.voice",
+    "syncSettingsUI();\n      saveProfile();\n      showToast(state.settings.voice",
+)
+
+# 5. Недостающее ядро
 core = r"""
-    // ===== Game state and move execution =====
+    // ===== Состояние и ход партии =====
     let savedSettings = {};
     try { savedSettings = JSON.parse(localStorage.getItem('chessforge_settings')) || {}; } catch {}
     const state = {
@@ -106,8 +85,8 @@ core = r"""
       clocks: { w: 600000, b: 600000 }, history: [], gameId: 0,
       matchmaking: { searching: false, elapsed: 0, timer: null },
       tournaments: [
-        { id: 'swiss', name: 'ChessForge Cup', format: 'Swiss', tc: 'rapid', round: 0, joined: false, standings: [{name:'GM_Sparrow',pts:0},{name:'TacticsFox',pts:0},{name:'EndgameWolf',pts:0}] },
-        { id: 'arena', name: 'Blitz Arena', format: 'Arena', tc: 'blitz', round: 0, joined: false, standings: [{name:'BlitzBear',pts:0},{name:'PawnStorm',pts:0}] }
+        { id: 'swiss', name: 'Кубок ChessForge', format: 'Швейцарка', tc: 'rapid', round: 0, joined: false, standings: [{name:'GM_Sparrow',pts:0},{name:'TacticsFox',pts:0},{name:'EndgameWolf',pts:0}] },
+        { id: 'arena', name: 'Блиц-арена', format: 'Арена', tc: 'blitz', round: 0, joined: false, standings: [{name:'BlitzBear',pts:0},{name:'PawnStorm',pts:0}] }
       ]
     };
 
@@ -146,15 +125,15 @@ core = r"""
       document.getElementById('evalWhite').style.height = '50%';
       document.getElementById('evalText').textContent = '+0.0';
       const badge = document.getElementById('moveClassBadge');
-      badge.textContent = 'Start';
+      badge.textContent = 'Старт';
       badge.className = 'px-2.5 py-1.5 rounded-lg bg-[#383530] text-xs font-extrabold mono shrink-0';
-      document.getElementById('moveClassDesc').textContent = 'Make the first move.';
+      document.getElementById('moveClassDesc').textContent = 'Сделайте первый ход.';
       updateTurnUI();
       renderAll();
     }
 
     function updateTurnUI() {
-      document.getElementById('turnIndicator').textContent = state.turn === 'w' ? 'Your turn' : 'Opponent turn';
+      document.getElementById('turnIndicator').textContent = state.turn === 'w' ? 'Ваш ход' : 'Ход соперника';
       document.getElementById('premoveBadge').classList.toggle('hidden', !state.premove);
     }
 
@@ -174,12 +153,6 @@ core = r"""
       return out + (move.capture ? 'x' : '') + sq(move.to) + (move.promo ? '=' + move.promo.toUpperCase() : '');
     }
 
-    function sameMove(a, b) {
-      return a.from[0] === b.from[0] && a.from[1] === b.from[1] &&
-        a.to[0] === b.to[0] && a.to[1] === b.to[1] &&
-        (a.promo || null) === (b.promo || null);
-    }
-
     function classifyMove(move, legal) {
       const sign = state.turn === 'w' ? 1 : -1;
       const score = m => {
@@ -188,13 +161,13 @@ core = r"""
       };
       const played = score(move);
       let best = played;
-      for (const m of legal) if (!sameMove(m, move)) best = Math.max(best, score(m));
+      for (const m of legal) if (String([m.from, m.to, m.promo]) !== String([move.from, move.to, move.promo])) best = Math.max(best, score(m));
       const loss = best - played;
-      if (loss <= 10) return { label: '★ Best', cls: 'bg-emerald-500/25 text-emerald-300', desc: 'Strongest continuation by engine eval.' };
-      if (loss <= 60) return { label: '✓ Good', cls: 'bg-lime-500/20 text-lime-300', desc: 'Solid move.' };
-      if (loss <= 120) return { label: '?! Inaccuracy', cls: 'bg-yellow-500/20 text-yellow-300', desc: 'A stronger continuation was available.' };
-      if (loss <= 250) return { label: '? Mistake', cls: 'bg-orange-500/25 text-orange-300', desc: 'Position noticeably worsened.' };
-      return { label: '?? Blunder', cls: 'bg-rose-500/25 text-rose-300', desc: 'Serious error: check captures and checks.' };
+      if (loss <= 10) return { label: '★ Лучший', cls: 'bg-emerald-500/25 text-emerald-300', desc: 'Сильнейшее продолжение по оценке движка.' };
+      if (loss <= 60) return { label: '✓ Хороший', cls: 'bg-lime-500/20 text-lime-300', desc: 'Надёжный ход.' };
+      if (loss <= 120) return { label: '?! Неточность', cls: 'bg-yellow-500/20 text-yellow-300', desc: 'Было продолжение посильнее.' };
+      if (loss <= 250) return { label: '? Ошибка', cls: 'bg-orange-500/25 text-orange-300', desc: 'Позиция заметно ухудшилась.' };
+      return { label: '?? Зевок', cls: 'bg-rose-500/25 text-rose-300', desc: 'Серьёзный просчёт: проверьте взятия и шахи.' };
     }
 
     function executeMove(move) {
@@ -222,73 +195,52 @@ core = r"""
       renderBoard(); renderHistory(); renderClocks();
 
       const rest = state.board.flat().filter(p => p && p.type !== 'k');
-      if (noMoves && check) finishGame(mover === 'w' ? 'white' : 'black', 'Checkmate');
-      else if (noMoves) finishGame('draw', 'Stalemate');
-      else if (!rest.length || (rest.length === 1 && 'nb'.includes(rest[0].type))) finishGame('draw', 'Insufficient material');
-      else if (state.positions[key] >= 3) finishGame('draw', 'Threefold repetition');
-      else if (state.halfmove >= 100) finishGame('draw', 'Fifty-move rule');
+      if (noMoves && check) finishGame(mover === 'w' ? 'white' : 'black', 'Мат');
+      else if (noMoves) finishGame('draw', 'Пат');
+      else if (!rest.length || (rest.length === 1 && 'nb'.includes(rest[0].type))) finishGame('draw', 'Недостаточно материала');
+      else if (state.positions[key] >= 3) finishGame('draw', 'Троекратное повторение');
+      else if (state.halfmove >= 100) finishGame('draw', 'Правило 50 ходов');
       else if (state.turn === 'b') {
         const id = state.gameId;
         setTimeout(() => { if (id === state.gameId) runOpponentTurn(); }, 400);
       }
     }
 """
-
-music_js = r"""
-    // ===== Background music toggle =====
-    const bgm = new Audio("./bgm.mp3");
-    bgm.loop = true;
-    bgm.preload = "none";
-    bgm.volume = 0.25;
-
-    const musicToggle = document.getElementById("musicToggle");
-    const MUSIC_KEY = "chessforge_bgm";
-
-    function syncMusic(playNow = false) {
-      if (!musicToggle) return;
-      const enabled = musicToggle.checked;
-      try { localStorage.setItem(MUSIC_KEY, enabled ? "1" : "0"); } catch {}
-      if (!enabled) {
-        bgm.pause();
-        return;
-      }
-      if (playNow) {
-        bgm.play().catch(() => {
-          musicToggle.checked = false;
-          try { localStorage.setItem(MUSIC_KEY, "0"); } catch {}
-        });
-      }
-    }
-
-    if (musicToggle) {
-      let savedMusic = false;
-      try { savedMusic = localStorage.getItem(MUSIC_KEY) === "1"; } catch {}
-      musicToggle.checked = savedMusic;
-      musicToggle.onchange = () => syncMusic(true);
-
-      if (savedMusic) {
-        const unlock = () => {
-          if (musicToggle.checked && bgm.paused) syncMusic(true);
-          document.removeEventListener("pointerdown", unlock);
-        };
-        document.addEventListener("pointerdown", unlock, { once: true });
-      }
-    }
-"""
-
-marker = "    function speakText("
-if marker in s and "function classifyMove(" not in s:
-    s = s.replace(marker, core + "\n" + marker, 1)
-
-if "const MUSIC_KEY = \"chessforge_bgm\";" not in s:
-    if "</script>" in s:
-        s = s.replace("</script>", music_js + "\n</script>", 1)
+m = "    function speakText("
+if m in s:
+    s = s.replace(m, core + "\n" + m, 1)
 
 s = s.replace(
     "setTimeout(() => executeMove(matched, true), 120);",
     "const id = state.gameId;\n          setTimeout(() => { if (id === state.gameId) executeMove(matched); }, 120);",
 )
 
-out_path = Path("chessforge_fixed.html")
-out_path.write_text(s, encoding="utf-8")
-print(f"Done: {out_path}")
+music_html = '<label class="flex items-center justify-between bg-[#1c1a17] border border-[#36332e] rounded-xl p-3.5"><span class="font-bold text-sm">Фоновая музыка</span><input id="musicToggle" type="checkbox" class="w-5 h-5 accent-[#81b64c]"></label>\n\n      '
+music_js = r"""
+    // ===== Фоновая музыка =====
+    const bgm = new Audio('./bgm.mp3');
+    bgm.loop = true; bgm.preload = 'none'; bgm.volume = 0.25;
+    const musicToggle = document.getElementById('musicToggle');
+    const playMusic = () => bgm.play().catch(() => {
+      musicToggle.checked = false;
+      showToast('Не удалось включить музыку: проверьте bgm.mp3');
+    });
+    try { musicToggle.checked = localStorage.getItem('chessforge_bgm') === '1'; } catch {}
+    musicToggle.onchange = () => {
+      try { localStorage.setItem('chessforge_bgm', musicToggle.checked ? '1' : '0'); } catch {}
+      if (musicToggle.checked) playMusic(); else bgm.pause();
+    };
+    document.addEventListener('pointerdown', e => {
+      if (musicToggle.checked && bgm.paused && e.target !== musicToggle) playMusic();
+    }, { once: true });
+"""
+if "id=\"musicToggle\"" not in s:
+    s, n = re.subn(r'(?=<button onclick="closeSettings\(\)" class="w-full)', lambda m: music_html, s)
+    if n == 1 and "</script>" in s:
+        i = s.rindex("</script>")
+        s = s[:i] + music_js + s[i:]
+    else:
+        print("Предупреждение: окно настроек или </script> не найдено")
+
+Path("chessforge_fixed.html").write_text(s, encoding="utf-8")
+print("Готово: chessforge_fixed.html")
