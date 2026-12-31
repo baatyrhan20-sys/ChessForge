@@ -1,552 +1,365 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>ChessForge — Онлайн-шахматы</title>
-  <style>
-    :root {
-      --bg: #141311;
-      --panel: #1c1a17;
-      --border: #36332e;
-      --text: #f3efe6;
-      --muted: #a9a49c;
-      --accent: #81b64c;
-      --accent-light: #9ee05b;
-      --sq-light: #ebecd0;
-      --sq-dark: #779556;
-      --sq-sel: #f6f669;
-      --sq-last: rgba(186, 202, 68, 0.72);
-    }
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
-      margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      min-height: 100vh;
-      padding-bottom: 68px;
-    }
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      border-bottom: 1px solid var(--border);
-      background: var(--panel);
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .brand {
-      font-weight: 800;
-      font-size: 18px;
-      letter-spacing: 0.2px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .brand span { color: var(--accent-light); }
-    .btn {
-      background: #2a2723;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 12px;
-      font-weight: 600;
-      font-size: 13px;
-      cursor: pointer;
-    }
-    .btn-primary {
-      background: var(--accent);
-      color: #111;
-      border-color: var(--accent);
-    }
-    main {
-      max-width: 960px;
-      margin: 0 auto;
-      padding: 14px;
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-    }
-    @media (min-width: 820px) {
-      main { grid-template-columns: minmax(320px, 500px) 1fr; }
-      body { padding-bottom: 20px; }
-      nav.mobile-nav { display: none; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 12px;
-    }
-    .player-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 10px;
-      border-radius: 10px;
-      background: #23201c;
-      margin: 6px 0;
-    }
-    .player-name { font-weight: 700; font-size: 14px; }
-    .player-elo { color: var(--muted); font-size: 12px; margin-left: 6px; }
-    .clock {
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-weight: 800;
-      font-size: 16px;
-      padding: 4px 10px;
-      border-radius: 8px;
-      background: #141311;
-      border: 1px solid var(--border);
-    }
-    .clock.active { border-color: var(--accent-light); color: var(--accent-light); }
-    .board {
-      display: grid;
-      grid-template-columns: repeat(8, 1fr);
-      width: 100%;
-      aspect-ratio: 1;
-      border-radius: 10px;
-      overflow: hidden;
-      border: 2px solid var(--border);
-      user-select: none;
-    }
-    .sq {
-      position: relative;
-      display: grid;
-      place-items: center;
-      font-size: clamp(24px, 8vw, 46px);
-      line-height: 1;
-      cursor: pointer;
-    }
-    .sq.light { background: var(--sq-light); color: #1a1815; }
-    .sq.dark { background: var(--sq-dark); color: #1a1815; }
-    .sq.selected { background: var(--sq-sel) !important; }
-    .sq.last { box-shadow: inset 0 0 0 999px var(--sq-last); }
-    .sq.hint::after {
-      content: "";
-      width: 28%;
-      height: 28%;
-      border-radius: 50%;
-      background: rgba(0, 0, 0, 0.22);
-      position: absolute;
-    }
-    .piece-w { color: #ffffff; text-shadow: 0 1px 3px rgba(0,0,0,0.65); }
-    .piece-b { color: #1c1917; text-shadow: 0 1px 1px rgba(255,255,255,0.25); }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 10px;
-    }
-    .tc-btn.active {
-      background: var(--accent);
-      color: #111;
-      border-color: var(--accent);
-    }
-    .status {
-      font-size: 13px;
-      color: var(--accent-light);
-      font-weight: 700;
-      margin-bottom: 8px;
-    }
-    .history {
-      max-height: 220px;
-      overflow-y: auto;
-      display: grid;
-      grid-template-columns: 36px 1fr 1fr;
-      gap: 4px 8px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 13px;
-      padding: 6px;
-      background: #141311;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-    }
-    .history .num { color: var(--muted); }
-    .elo-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 8px;
-      margin-top: 10px;
-    }
-    .elo-box {
-      background: #141311;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-      text-align: center;
-    }
-    .elo-box small { display: block; color: var(--muted); font-size: 11px; }
-    .elo-box b { font-size: 18px; color: var(--accent-light); }
-    nav.mobile-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      background: #1d1b18;
-      border-top: 1px solid var(--border);
-      z-index: 30;
-    }
-    nav.mobile-nav button {
-      background: none;
-      border: none;
-      color: var(--muted);
-      padding: 12px 4px;
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    nav.mobile-nav button.active { color: var(--accent-light); }
-    .row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 0;
-      border-bottom: 1px solid #2a2723;
-      font-size: 14px;
-    }
-    .row:last-child { border-bottom: none; }
-    .hidden { display: none !important; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>⚒ ChessForge ♞</title>
+<style>
+:root{--bg:#fff;--text:#24143f;--panel:#f3edff;--line:#cbb8f5;--accent:#7c3aed;--on:#fff;--light:#f5f0ff;--dark:#9b72cf;color-scheme:light}
+:root[data-theme="violet"]{--bg:#2a1650;--text:#fff;--panel:#3b2370;--line:#6d4bb0;--accent:#fff;--on:#4c1d95;color-scheme:dark}
+:root[data-theme="classic"]{--bg:#161512;--text:#f3f1ed;--panel:#262421;--line:#45423c;--accent:#81b64c;--on:#14170f;--light:#ebecd0;--dark:#779556;color-scheme:dark}
+body{margin:0;padding:12px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
+main{max-width:480px;margin:auto}
+input,select,button{font:inherit;padding:10px;margin:4px 0;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit}
+button{background:var(--accent);color:var(--on);font-weight:700}
+.chess{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;margin:8px 0}
+.chess div{display:flex;align-items:center;justify-content:center;font-size:min(9.5vw,42px);min-width:0;min-height:0;color:#111;cursor:pointer}
+.l{background:var(--light)}.d{background:var(--dark)}
+.chess .s{outline:4px solid #f6f669;outline-offset:-4px}
+.av{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px}
+.row{display:flex;justify-content:space-between;gap:8px}
+[hidden]{display:none!important}
+h2{text-align:center;font-size:28px;color:var(--accent);margin:8px 0}
+input,select{box-sizing:border-box;width:100%}
+#theme{width:auto}
+button{border:0;border-radius:14px;padding:12px 16px;box-shadow:0 4px 12px #0003}
+button:active{transform:scale(.96)}
+details,#auth,.row{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0}
+.row{align-items:center}.row b{font-size:22px}
+#find{width:100%;font-size:18px}
+.chess{border-radius:14px;overflow:hidden;box-shadow:0 10px 28px #0005}
+#msg{text-align:center;font-weight:700;min-height:1.2em}
+#splash{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(150deg,#4c1d95,#7c3aed,#a78bfa);color:#fff;animation:bye .5s 8s forwards}
+.pieces span{display:inline-block;font-size:44px;animation:jump 1s infinite ease-in-out}
+.pieces span:nth-child(2){animation-delay:.1s}.pieces span:nth-child(3){animation-delay:.2s}.pieces span:nth-child(4){animation-delay:.3s}.pieces span:nth-child(5){animation-delay:.4s}.pieces span:nth-child(6){animation-delay:.5s}
+.bar{width:220px;height:8px;border-radius:8px;background:#fff4;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:#fde047}
+@keyframes jump{50%{transform:translateY(-18px) rotate(8deg)}}
+@keyframes fill{from{width:0}to{width:100%}}
+@keyframes bye{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){.pieces span{animation:none}}
+:root[data-theme="winter"]{--bg:#0f2350;--text:#f4f9ff;--panel:#1b356cdd;--line:#8fc7ff66;--accent:#bfe6ff;--on:#0f2350;--light:#eef7ff;--dark:#5d8fc9;color-scheme:dark}
+[data-theme="winter"] body{background:linear-gradient(#0a1838,#1d4380) fixed}
+[data-theme="winter"] h2::after{content:" ❄︎"}[data-theme="winter"] h2::before{content:"❄︎ "}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden;display:none}
+body:has(#splash) #snow{display:block}
+[data-theme="winter"] #snow{display:block}
+#snow i{position:absolute;top:-20px;font-style:normal;color:#fff;animation:snow linear infinite}
+@keyframes snow{to{transform:translate(30px,105vh) rotate(360deg)}}
+#splash.leave{animation:none;opacity:0;transform:scale(1.25);filter:blur(8px);pointer-events:none;transition:.7s ease}
+body.in main>*,body.in section:not([hidden])>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
+body.in main>:nth-child(2){animation-delay:.1s}body.in main>:nth-child(3){animation-delay:.2s}
+body.in section>:nth-child(2){animation-delay:.3s}body.in section>:nth-child(3){animation-delay:.4s}body.in section>:nth-child(n+4){animation-delay:.5s}
+@keyframes rise{from{opacity:0;transform:translateY(28px) scale(.96)}}
+@media (prefers-reduced-motion:reduce){#snow{display:none!important}body.in *{animation:none!important}}
+.warm{position:relative;display:inline-block;white-space:nowrap}
+[data-theme="winter"] .warm{margin:14px 0 16px;text-shadow:0 -3px 0 #fff}
+[data-theme="winter"] .warm::before,[data-theme="winter"] .warm::after{content:"";position:absolute;background:no-repeat center/100% 100%;pointer-events:none}
+[data-theme="winter"] .warm::before{width:1.3em;height:1.15em;left:1.05em;top:-.75em;transform:rotate(-16deg);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2036%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M6%2028Q8%208%2022%208Q34%2010%2035%2028z%22%20fill%3D%22%23e11d48%22/%3E%3Crect%20x%3D%223%22%20y%3D%2225%22%20width%3D%2235%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%227%22%20r%3D%226%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E")}
+[data-theme="winter"] .warm::after{width:104%;height:.8em;left:-2%;bottom:-.6em;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%2034%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23e11d48%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2210%22%20stroke-dasharray%3D%228%2014%22/%3E%3Cpath%20d%3D%22M160%2014l18-2%206%2020-18%202z%22%20fill%3D%22%23e11d48%22/%3E%3C/svg%3E")}
+.chess{width:100%;grid-template-rows:repeat(8,minmax(0,1fr))}
+.chess div{overflow:hidden;line-height:1}
+.screen button{width:100%}
+.chess div{position:relative}
+.pc{position:relative;z-index:1}
+.pc.w{color:#fff;text-shadow:0 1px 3px #0009}.pc.b{color:#111}
+.chess div.pre{background:#38bdf8}
+.co{position:absolute;font:700 10px system-ui;color:#2a1650;pointer-events:none}
+.co.rank{top:2px;left:3px}.co.file{bottom:1px;right:3px}
+.dot::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:#0006}
+.eat::after{content:"";position:absolute;inset:4%;border-radius:50%;border:4px solid #c81e4bcc}
+.toggle-row{display:flex;justify-content:space-between;align-items:center;padding:8px 0;gap:12px}
+.switch{position:relative;display:inline-block;width:52px;height:28px;flex-shrink:0}
+.switch input{opacity:0;width:0;height:0;position:absolute}
+.slider{position:absolute;inset:0;cursor:pointer;background:var(--line);border-radius:28px;transition:.25s}
+.slider::before{content:"";position:absolute;height:22px;width:22px;left:3px;bottom:3px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 4px #0004}
+.switch input:checked + .slider{background:var(--accent)}
+.switch input:checked + .slider::before{transform:translateX(24px)}
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand">♟ <span>Chess</span>Forge</div>
-    <button class="btn btn-primary" id="newGameBtn">Новая партия</button>
-  </header>
+<div id="snow" aria-hidden="true"></div>
+<div id="splash">
+  <canvas id="forge" width="600" height="600" style="width:min(82vw,320px)"></canvas>
+  <div class="bar" role="progressbar" aria-label="Загрузка"><i id="load"></i></div>
+</div>
+<main>
+<h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="96" height="96"><rect width="200" height="200" rx="44" fill="#6d28d9"/><polygon fill="#ffffff" points="96.7,27.8 103.3,27.8 103.3,45.9 96.7,45.9"/><polygon fill="#ffffff" points="90.2,32.8 109.8,32.8 109.8,38.5 90.2,38.5"/><polygon fill="#ffffff" points="82.0,45.9 118.0,45.9 109.8,60.6 90.2,60.6"/><polygon fill="#ffffff" points="86.9,60.6 113.1,60.6 113.1,66.4 86.9,66.4"/><polygon fill="#ffffff" points="92.6,66.4 107.4,66.4 111.5,77.9 123.0,89.3 77.0,89.3 88.5,77.9"/><polygon fill="#ffffff" points="27.8,92.6 165.6,92.6 165.6,108.1 141.0,111.8 124.6,122.1 124.6,128.8 145.9,133.9 145.9,148.0 54.1,148.0 54.1,133.9 75.4,128.8 75.4,122.1 60.6,110.3 42.6,104.4"/><polygon fill="#fde047" points="55.7,44.2 59.8,53.3 68.8,57.4 59.8,61.5 55.7,70.5 51.6,61.5 42.6,57.4 51.6,53.3"/><polygon fill="#fde047" points="144.3,44.2 147.6,51.6 154.9,54.9 147.6,58.2 144.3,65.6 141.0,58.2 133.6,54.9 141.0,51.6"/><polygon fill="#fde047" points="154.1,72.1 156.6,77.0 161.5,79.5 156.6,82.0 154.1,86.9 151.7,82.0 146.7,79.5 151.7,77.0"/><text x="100" y="173" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="19" fill="#fff">ChessForge</text></svg><br><span class="warm">⚒︎ ChessForge ♞︎</span></h2>
+<p id="msg"></p>
+<section id="auth">
+  <input id="email" type="email" placeholder="Email">
+  <input id="pass" type="password" placeholder="Пароль (от 6 символов)">
+  <button id="login">♞︎ Войти</button> <button id="signup">✦ Регистрация</button>
+  <button id="guest" style="width:100%">♙︎ Играть как гость</button>
+</section>
+<section id="game" hidden>
+<div class="screen" data-screen="menu">
+  <button data-go="play">⚔︎ Играть</button>
+  <button id="learn">✎ Обучение</button>
+  <button data-go="profile">♔︎ Профиль</button>
+  <button data-go="settings">⚙︎ Настройки</button>
+  <button id="out">⏻ Выйти</button>
+</div>
+<div class="screen" data-screen="play" hidden>
+  <button data-go="menu">← Меню</button>
+  <select id="tc">
+    <option value="rapid">◷ Рапид 10+0</option><option value="blitz">⚡︎ Блиц 3+2</option>
+    <option value="bullet">➤ Пуля 1+0</option><option value="ultra">✸ Ультрапуля 0:15</option>
+  </select>
+  <button id="find">⚔︎ Найти соперника</button>
+</div>
+<div class="screen" data-screen="board" hidden>
+  <button data-go="menu">← Меню</button>
+  <div class="row"><span><img id="topAv" class="av" alt="" hidden>Соперник</span><b id="topClock"></b></div>
+  <div id="board" class="chess"></div>
+  <div class="row"><span>Вы</span><b id="botClock"></b></div>
+  <button id="resign">⚑︎ Сдаться / отменить</button>
+</div>
+<div class="screen" data-screen="lesson" hidden>
+  <button data-go="menu">← Меню</button>
+  <h3 id="lname"></h3>
+  <p id="ltext"></p>
+  <div id="lboard" class="chess"></div>
+  <button id="again">↺ Заново</button>
+  <button id="next" hidden>Дальше →</button>
+</div>
+<div class="screen" data-screen="profile" hidden>
+  <button data-go="menu">← Меню</button>
+  <div class="row"><img id="myAv" class="av" alt="" hidden><span id="me"></span></div>
+  <button type="button" onclick="document.getElementById('file').click()">Выбрать фото</button>
+  <input id="file" type="file" accept="image/*" hidden>
+</div>
+<div class="screen" data-screen="settings" hidden>
+  <button data-go="menu">← Меню</button>
+  <label>Тема
+    <select id="theme">
+      <option value="winter">❄︎ Зимняя</option>
+      <option value="white">Белая с фиолетовым</option>
+      <option value="violet">Фиолетовая с белым</option>
+      <option value="classic">Классическая тёмная</option>
+    </select>
+  </label>
+  <div class="toggle-row">
+    <span>♫ Фоновая музыка</span>
+    <label class="switch">
+      <input id="musicToggle" type="checkbox">
+      <span class="slider"></span>
+    </label>
+  </div>
+</div>
+</section>
+</main>
+<script>
+(() => {
+  const snow = document.getElementById("snow");
+  for (let n = 0; n < 35; n++) {
+    const f = document.createElement("i");
+    f.textContent = "❄\uFE0E";
+    f.style.cssText = `left:${Math.random() * 100}%;font-size:${8 + Math.random() * 14}px;opacity:${0.3 + Math.random() * 0.6};animation-duration:${6 + Math.random() * 8}s;animation-delay:-${Math.random() * 14}s`;
+    snow.append(f);
+  }
+  const splash = document.getElementById("splash");
+  const leave = () => {
+    if (splash.classList.contains("leave")) return;
+    splash.classList.add("leave");
+    document.body.classList.add("in");
+    setTimeout(() => splash.remove(), 800);
+  };
+  const ctx = document.getElementById("forge").getContext("2d");
+  const pic = document.createElement("canvas");
+  pic.width = pic.height = 600;
+  const o = pic.getContext("2d");
+  o.scale(3, 3);
+  o.fillStyle = "#6d28d9"; o.fillRect(0, 0, 200, 200);
+  for (const p of document.querySelectorAll("h2 svg polygon")) {
+    o.fillStyle = p.getAttribute("fill");
+    o.beginPath();
+    for (const pt of p.getAttribute("points").trim().split(" ")) o.lineTo(...pt.split(",").map(Number));
+    o.fill();
+  }
+  o.fillStyle = "#fff"; o.textAlign = "center"; o.font = "800 19px system-ui,sans-serif";
+  o.fillText("ChessForge", 100, 173);
 
-  <main>
-    <section class="card" id="tab-play">
-      <div class="player-bar">
-        <div><span class="player-name">Бот Stock</span><span class="player-elo">1200</span></div>
-        <div class="clock" id="clockB">05:00</div>
-      </div>
+  const path = [0], steps = [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
+  (function tour() {
+    if (path.length === 25) return true;
+    const cur = path[path.length - 1];
+    for (const [dx, dy] of steps) {
+      const x = cur % 5 + dx, y = Math.floor(cur / 5) + dy, n = y * 5 + x;
+      if (x < 0 || x > 4 || y < 0 || y > 4 || path.includes(n)) continue;
+      path.push(n);
+      if (tour()) return true;
+      path.pop();
+    }
+    return false;
+  })();
 
-      <div class="board" id="board"></div>
+  const HOP = 230, S = 120;
+  const at = (i) => [path[i] % 5 * S, Math.floor(path[i] / 5) * S];
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let start;
+  function frame(now) {
+    start ??= now;
+    const t = calm ? 24 : Math.min(24, (now - start) / HOP);
+    const i = Math.floor(t), f = t - i;
+    document.getElementById("load").style.width = (t / 24) * 100 + "%";
+    for (let n = 0; n < 25; n++) {
+      ctx.fillStyle = n % 2 ? "#4c1d95" : "#ede9fe";
+      ctx.fillRect(n % 5 * S, Math.floor(n / 5) * S, S, S);
+    }
+    for (let k = 0; k <= i; k++) {
+      const [x, y] = at(k);
+      ctx.drawImage(pic, x, y, S, S, x, y, S, S);
+      if (i < 24) { ctx.strokeStyle = "#fde047"; ctx.lineWidth = 3; ctx.strokeRect(x + 1.5, y + 1.5, S - 3, S - 3); }
+    }
+    if (t < 24) {
+      const [ax, ay] = at(i), [bx, by] = at(i + 1);
+      const m = Math.max(0, (f - 0.35) / 0.65);
+      const x = ax + (bx - ax) * m + S / 2, y = ay + (by - ay) * m + S / 2 - Math.sin(m * Math.PI) * 60;
+      ctx.font = "96px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 8; ctx.strokeStyle = "#2a1650"; ctx.strokeText("♞\uFE0E", x, y);
+      ctx.fillStyle = "#fff"; ctx.fillText("♞\uFE0E", x, y);
+      requestAnimationFrame(frame);
+    } else {
+      setTimeout(leave, 900);
+    }
+  }
+  requestAnimationFrame(frame);
+  splash.onclick = leave;
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script type="module">
+import { Chess } from "https://cdn.jsdelivr.net/npm/chess.js@1.0.0/+esm";
 
-      <div class="player-bar">
-        <div><span class="player-name">Вы (Белые)</span><span class="player-elo" id="userEloLabel">1200</span></div>
-        <div class="clock active" id="clockW">05:00</div>
-      </div>
-    </section>
+const URL_ = "https://qnqpnwjabyvxkufnngvi.supabase.co";
+const KEY = "sb_publishable_pFGL4CIc9cIqjdBnemizSQ_-LPD78AH";
 
-    <section class="card">
-      <div id="panel-play">
-        <div class="status" id="statusText">Ваш ход (белые)</div>
-        <div class="controls">
-          <button class="btn tc-btn" data-tc="180">3+0 Blitz</button>
-          <button class="btn tc-btn active" data-tc="300">5+0 Blitz</button>
-          <button class="btn tc-btn" data-tc="600">10+0 Rapid</button>
-          <button class="btn" id="flipBtn">Повернуть</button>
-        </div>
-        <div class="history" id="history"></div>
-        <div class="elo-grid">
-          <div class="elo-box"><small>Blitz Elo</small><b id="eloBlitz">1200</b></div>
-          <div class="elo-box"><small>Bullet Elo</small><b id="eloBullet">1200</b></div>
-          <div class="elo-box"><small>Rapid Elo</small><b id="eloRapid">1200</b></div>
-        </div>
-      </div>
+const sb = supabase.createClient(URL_, KEY);
+const $ = (id) => document.getElementById(id);
+const say = (t) => { $("msg").textContent = t || ""; };
+let uid = null, game = null, chess = new Chess(), sel = null, busy = false, sub = null;
 
-      <div id="panel-settings" class="hidden">
-        <h3 style="margin:0 0 8px;">Настройки</h3>
-        <label class="row">
-          <span>Звук ходов</span>
-          <input type="checkbox" id="soundToggle" checked />
-        </label>
-        <label class="row">
-          <span>Фоновая музыка (bgm.mp3)</span>
-          <input type="checkbox" id="musicToggle" />
-        </label>
-      </div>
-    </section>
-  </main>
+// --- Навигация между экранами ---
+function go(name) {
+  document.querySelectorAll(".screen").forEach((s) => {
+    s.hidden = s.dataset.screen !== name;
+  });
+}
+document.querySelectorAll("[data-go]").forEach((btn) => {
+  btn.onclick = () => go(btn.dataset.go);
+});
 
-  <nav class="mobile-nav">
-    <button class="active" data-nav="play">Играть</button>
-    <button data-nav="new">Новая</button>
-    <button data-nav="flip">Поворот</button>
-    <button data-nav="settings">Настройки</button>
-  </nav>
+// --- Тема ---
+const savedTheme = localStorage.getItem("cf_theme") || "winter";
+document.documentElement.dataset.theme = savedTheme;
+$("theme").value = savedTheme;
+$("theme").onchange = () => {
+  const t = $("theme").value;
+  document.documentElement.dataset.theme = t;
+  localStorage.setItem("cf_theme", t);
+};
 
-  <script>
-    const SYMBOLS = {
-      w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
-      b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+// --- Вызовы Edge Function ---
+async function call(body) {
+  const { data, error } = await sb.functions.invoke("game", { body });
+  if (error) {
+    const info = await error.context?.json?.().catch(() => null);
+    say(info?.error || error.message);
+    return null;
+  }
+  say("");
+  return data;
+}
+
+function show(g) {
+  if (g?.cancelled) {
+    game = null;
+    chess = new Chess();
+    say("Поиск отменён");
+    return draw();
+  }
+  if (!g) return;
+  if (game?.id === g.id && (g.pgn.length < game.pgn.length || game.status === "finished")) return;
+  const changed = game?.id !== g.id || game.pgn !== g.pgn;
+  if (game?.id !== g.id || g.status !== "active") pre = null;
+  game = g;
+  chess = new Chess();
+  if (g.pgn) chess.loadPgn(g.pgn);
+  if (changed) sel = null;
+  if (pre && g.status === "active" && chess.turn() === color()) {
+    const next = pre; pre = null;
+    const m = chess.moves({ square: next.from, verbose: true }).find((x) => x.to === next.to);
+    if (m) setTimeout(() => { if (game?.id === g.id && !busy) send(next.from, next.to, m.promotion ? "q" : undefined); }, 150);
+  }
+  avatar($("topAv"), g.white === uid ? g.black : g.white);
+  if (g.status === "waiting") say("Ищем соперника…");
+  if (g.status === "active") say(chess.turn() === color() ? "Ваш ход" : "Ход соперника");
+  if (g.status === "finished") { say("Партия окончена: " + g.result); profile(); }
+  draw();
+}
+
+const color = () => (game && game.black === uid ? "b" : "w");
+
+function paint(box, ch, picked, flip, onTap, marks = []) {
+  const targets = picked ? ch.moves({ square: picked, verbose: true }).map((m) => m.to) : [];
+  box.replaceChildren(...Array.from({ length: 64 }, (_, i) => {
+    const n = flip ? 63 - i : i, r = Math.floor(n / 8), c = n % 8;
+    const sq = "abcdefgh"[c] + (8 - r);
+    const p = ch.get(sq);
+    const el = document.createElement("div");
+    el.className = ((r + c) % 2 ? "d" : "l") + (sq === picked ? " s" : "") + (targets.includes(sq) ? (p ? " eat" : " dot") : "");
+    if (marks.includes(sq)) el.classList.add("pre");
+    const label = (kind, text) => {
+      const t = document.createElement("small");
+      t.className = "co " + kind; t.textContent = text; el.append(t);
     };
-    const VALUES = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 100 };
-
-    let board = [];
-    let turn = "w";
-    let selected = null;
-    let legalHints = [];
-    let lastMove = null;
-    let flipped = false;
-    let gameOver = false;
-    let history = [];
-    let tcSec = 300;
-    let clocks = { w: 300, b: 300 };
-    let timer = null;
-    let audioCtx = null;
-
-    const bgm = new Audio("./bgm.mp3");
-    bgm.loop = true;
-    bgm.volume = 0.25;
-
-    function playTone(freq) {
-      if (!document.getElementById("soundToggle").checked) return;
-      try {
-        audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
-        audioCtx.resume();
-        const o = audioCtx.createOscillator();
-        const g = audioCtx.createGain();
-        o.frequency.value = freq;
-        g.gain.setValueAtTime(0.08, audioCtx.currentTime);
-        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
-        o.connect(g).connect(audioCtx.destination);
-        o.start();
-        o.stop(audioCtx.currentTime + 0.1);
-      } catch {}
+    if (i % 8 === 0) label("rank", 8 - r);
+    if (i >= 56) label("file", "abcdefgh"[c]);
+    if (p) {
+      const piece = document.createElement("span");
+      piece.className = "pc " + p.color;
+      piece.textContent = "♚♛♜♝♞♟"["kqrbnp".indexOf(p.type)] + "\uFE0E";
+      el.append(piece);
     }
+    el.onclick = () => onTap(sq);
+    return el;
+  }));
+}
 
-    function initBoard() {
-      const back = ["r", "n", "b", "q", "k", "b", "n", "r"];
-      board = Array.from({ length: 8 }, () => Array(8).fill(null));
-      for (let c = 0; c < 8; c++) {
-        board[0][c] = { color: "b", type: back[c] };
-        board[1][c] = { color: "b", type: "p" };
-        board[6][c] = { color: "w", type: "p" };
-        board[7][c] = { color: "w", type: back[c] };
-      }
-    }
+let pre = null;
+const draw = () => paint($("board"), chess, sel, color() === "b", tap, pre ? [pre.from, pre.to] : []);
 
-    function inBounds(r, c) {
-      return r >= 0 && r < 8 && c >= 0 && c < 8;
-    }
-
-    function getPieceMoves(r, c) {
-      const p = board[r][c];
-      if (!p) return [];
-      const moves = [];
-      const add = (nr, nc) => {
-        if (!inBounds(nr, nc)) return false;
-        const target = board[nr][nc];
-        if (!target) { moves.push([nr, nc]); return true; }
-        if (target.color !== p.color) { moves.push([nr, nc]); return false; }
-        return false;
-      };
-      if (p.type === "p") {
-        const dir = p.color === "w" ? -1 : 1;
-        const start = p.color === "w" ? 6 : 1;
-        if (inBounds(r + dir, c) && !board[r + dir][c]) {
-          moves.push([r + dir, c]);
-          if (r === start && !board[r + dir * 2][c]) moves.push([r + dir * 2, c]);
-        }
-        for (const dc of [-1, 1]) {
-          const nr = r + dir, nc = c + dc;
-          if (inBounds(nr, nc) && board[nr][nc] && board[nr][nc].color !== p.color) {
-            moves.push([nr, nc]);
-          }
-        }
-      } else if (p.type === "n") {
-        for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) add(r+dr, c+dc);
-      } else if (p.type === "k") {
-        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) if (dr || dc) add(r+dr, c+dc);
-      } else {
-        const dirs = [];
-        if (p.type === "b" || p.type === "q") dirs.push([-1,-1],[-1,1],[1,-1],[1,1]);
-        if (p.type === "r" || p.type === "q") dirs.push([-1,0],[1,0],[0,-1],[0,1]);
-        for (const [dr, dc] of dirs) {
-          let nr = r + dr, nc = c + dc;
-          while (add(nr, nc)) { nr += dr; nc += dc; }
-        }
-      }
-      return moves;
-    }
-
-    function toCoord(r, c) {
-      return "abcdefgh"[c] + (8 - r);
-    }
-
-    function makeMove(fr, fc, tr, tc) {
-      const p = board[fr][fc];
-      const cap = board[tr][tc];
-      board[tr][tc] = p;
-      board[fr][fc] = null;
-      if (p.type === "p" && (tr === 0 || tr === 7)) p.type = "q";
-
-      const notation = (p.type === "p" ? "" : p.type.toUpperCase()) + (cap ? "x" : "") + toCoord(tr, tc);
-      history.push(notation);
-      lastMove = [[fr, fc], [tr, tc]];
-      selected = null;
-      legalHints = [];
-      playTone(cap ? 190 : 320);
-
-      if (cap && cap.type === "k") {
-        gameOver = true;
-        clearInterval(timer);
-        setStatus(turn === "w" ? "Вы победили!" : "Бот победил!");
-      } else {
-        turn = turn === "w" ? "b" : "w";
-        setStatus(turn === "w" ? "Ваш ход (белые)" : "Думает бот...");
-      }
-      render();
-      if (!gameOver && turn === "b") setTimeout(botMove, 350);
-    }
-
-    function botMove() {
-      if (gameOver || turn !== "b") return;
-      const all = [];
-      for (let r = 0; r < 8; r++) {
-        for (let c = 0; c < 8; c++) {
-          if (board[r][c] && board[r][c].color === "b") {
-            for (const [tr, tc] of getPieceMoves(r, c)) {
-              const target = board[tr][tc];
-              const score = target ? VALUES[target.type] * 10 : Math.random();
-              all.push({ fr: r, fc: c, tr, tc, score });
-            }
-          }
-        }
-      }
-      if (!all.length) {
-        gameOver = true;
-        clearInterval(timer);
-        setStatus("Пат / нет ходов");
-        return;
-      }
-      all.sort((a, b) => b.score - a.score);
-      const top = all.slice(0, Math.min(3, all.length));
-      const m = top[Math.floor(Math.random() * top.length)];
-      makeMove(m.fr, m.fc, m.tr, m.tc);
-    }
-
-    function onSquareClick(r, c) {
-      if (gameOver || turn !== "w") return;
-      const p = board[r][c];
-      if (selected && legalHints.some(([hr, hc]) => hr === r && hc === c)) {
-        makeMove(selected[0], selected[1], r, c);
-        return;
-      }
-      if (p && p.color === "w") {
-        selected = [r, c];
-        legalHints = getPieceMoves(r, c);
-      } else {
-        selected = null;
-        legalHints = [];
-      }
-      render();
-    }
-
-    function setStatus(txt) {
-      document.getElementById("statusText").textContent = txt;
-    }
-
-    function fmt(sec) {
-      const s = Math.max(0, Math.floor(sec));
-      return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-    }
-
-    function renderClocks() {
-      const cw = document.getElementById("clockW");
-      const cb = document.getElementById("clockB");
-      cw.textContent = fmt(clocks.w);
-      cb.textContent = fmt(clocks.b);
-      cw.classList.toggle("active", !gameOver && turn === "w");
-      cb.classList.toggle("active", !gameOver && turn === "b");
-    }
-
-    function renderHistory() {
-      const el = document.getElementById("history");
-      el.innerHTML = "";
-      for (let i = 0; i < history.length; i += 2) {
-        el.innerHTML += `<div class="num">${i / 2 + 1}.</div><div>${history[i] || ""}</div><div>${history[i + 1] || ""}</div>`;
-      }
-      el.scrollTop = el.scrollHeight;
-    }
-
-    function render() {
-      const el = document.getElementById("board");
-      el.innerHTML = "";
-      const rows = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-      const cols = flipped ? [7,6,5,4,3,2,1,0] : [0,1,2,3,4,5,6,7];
-      for (const r of rows) {
-        for (const c of cols) {
-          const sq = document.createElement("div");
-          sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
-          if (lastMove && ((lastMove[0][0] === r && lastMove[0][1] === c) || (lastMove[1][0] === r && lastMove[1][1] === c))) {
-            sq.classList.add("last");
-          }
-          if (selected && selected[0] === r && selected[1] === c) sq.classList.add("selected");
-          if (legalHints.some(([hr, hc]) => hr === r && hc === c)) sq.classList.add("hint");
-          const p = board[r][c];
-          if (p) {
-            const span = document.createElement("span");
-            span.className = p.color === "w" ? "piece-w" : "piece-b";
-            span.textContent = SYMBOLS[p.color][p.type];
-            sq.appendChild(span);
-          }
-          sq.onclick = () => onSquareClick(r, c);
-          el.appendChild(sq);
-        }
-      }
-      renderClocks();
-      renderHistory();
-    }
-
-    function newGame() {
-      initBoard();
-      turn = "w";
-      selected = null;
-      legalHints = [];
-      lastMove = null;
-      history = [];
-      gameOver = false;
-      clocks = { w: tcSec, b: tcSec };
-      clearInterval(timer);
-      timer = setInterval(() => {
-        if (gameOver) return;
-        clocks[turn]--;
-        if (clocks[turn] <= 0) {
-          gameOver = true;
-          clearInterval(timer);
-          setStatus(turn === "w" ? "Время вышло — победа бота" : "Время вышло — ваша победа!");
-        }
-        renderClocks();
-      }, 1000);
-      setStatus("Ваш ход (белые)");
-      render();
-    }
-
-    document.getElementById("newGameBtn").onclick = newGame;
-    document.getElementById("flipBtn").onclick = () => { flipped = !flipped; render(); };
-    document.querySelectorAll(".tc-btn").forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll(".tc-btn").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        tcSec = Number(btn.dataset.tc);
-        newGame();
-      };
-    });
-    document.getElementById("musicToggle").onchange = e => {
-      if (e.target.checked) bgm.play().catch(() => { e.target.checked = false; });
-      else bgm.pause();
-    };
-    document.querySelectorAll("nav.mobile-nav button").forEach(btn => {
-      btn.onclick = () => {
-        const nav = btn.dataset.nav;
-        if (nav === "new") return newGame();
-        if (nav === "flip") { flipped = !flipped; return render(); }
-        document.querySelectorAll("nav.mobile-nav button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        document.getElementById("panel-play").classList.toggle("hidden", nav !== "play");
-        document.getElementById("panel-settings").classList.toggle("hidden", nav !== "settings");
-      };
-    });
-
-    newGame();
-  </script>
-</body>
-</html>
+// --- Обучение ---
+const LESSONS = [
+  ["Пешка", "Ходит вперёд, с начала может на две клетки. Сходите на e4.", "4k3/8/8/8/8/8/4P3/4K3 w - - 0 1", "e4"],
+  ["Конь", "Ходит буквой Г. Сходите на c3.", "4k3/8/8/8/8/8/8/1N2K3 w - - 0 1", "c3"],
+  ["Слон", "Ходит по диагонали. Сходите на h6.", "4k3/8/8/8/8/8/8/2B1K3 w - - 0 1", "h6"],
+  ["Ладья", "Ходит по прямой. Сходите на a8.", "4k3/8/8/8/8/8/8/R3K3 w - - 0 1", "a8"],
+  ["Ферзь", "Ходит по прямой и диагонали. Сходите на d5.", "4k3/8/8/8/8/8/8/3QK3 w - - 0 1", "d5"],
+  ["Король", "Ходит на одну клетку. Сходите на e2.", "4k3/8/8/8/8/8/8/4K3 w - - 0 1", "e2"],
+  ["Рокировка", "Передвиньте короля на две клетки, на g1.", "4k3/8/8/8/8/8/8/4K2R w K - 0 1", "g1"],
+  ["Взятие на проходе", "Чёрная пешка только что пошла d7–d5. Возьмите её пешкой, сходив на d6.", "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2", "d6"],
+  ["Мат в один ход", "Поставьте мат чёрному королю.", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a8"],
+];
+let step = 0, study, pick = null, done = false;
+function lesson(n) {
+  step = n; pick = null; done = false;
+  const [name, text, fen] = LESSONS[n];
+  study = new Chess(fen);
+  $("lname").textContent = `${n + 1}/${LESSONS.length}. ${name}`;
+  $("ltext").textContent = text;
+  $("next").hidden = true;
+  drawLesson();
+}
+const drawLesson = () => paint($("lboard"), study, pick, false, lessonTap);
+function lessonTap(sq) {
+  if (done) return;
+  const p = study.get(sq);
+  if (p && p.color === "w") pick = sq;
+  else if (pick && study.moves({ square: pick, verbose: true }).some((m) => m.to === sq)) {
+    study.move({ from: pick, to: sq, promotion: "q" });
+    pick = null; done = true;
+    const ok = sq === LESSONS[step][3];
+    $("ltext").textContent = ok ? "✓ Правильно!" : "Ход возможен, но задание другое. Нажмите «Заново».";
+    $("next").hidden = !ok || step === LESSONS.length
