@@ -29,7 +29,7 @@ details,#auth,.row{background:var(--panel);border:1px solid var(--line);border-r
 #find{width:100%;font-size:18px}
 .chess{border-radius:14px;overflow:hidden;box-shadow:0 10px 28px #0005}
 #msg{text-align:center;font-weight:700;min-height:1.2em}
-#splash{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(150deg,#4c1d95,#7c3aed,#a78bfa);color:#fff;animation:bye .5s 8s forwards}
+#splash{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(150deg,#4c1d95,#7c3aed,#a78bfa);color:#fff;animation:bye .5s 11s forwards}
 .pieces span{display:inline-block;font-size:44px;animation:jump 1s infinite ease-in-out}
 .pieces span:nth-child(2){animation-delay:.1s}.pieces span:nth-child(3){animation-delay:.2s}.pieces span:nth-child(4){animation-delay:.3s}.pieces span:nth-child(5){animation-delay:.4s}.pieces span:nth-child(6){animation-delay:.5s}
 .bar{width:220px;height:8px;border-radius:8px;background:#fff4;overflow:hidden}
@@ -38,7 +38,7 @@ details,#auth,.row{background:var(--panel);border:1px solid var(--line);border-r
 @keyframes fill{from{width:0}to{width:100%}}
 @keyframes bye{to{opacity:0;visibility:hidden}}
 @media (prefers-reduced-motion:reduce){.pieces span{animation:none}}
-:root[data-theme="winter"]{--bg:#0f2350;--text:#f4f9ff;--panel:#1b356cdd;--line:#8fc7ff66;--accent:#bfe6ff;--on:#0f2350;--light:#eef7ff;--dark:#5d8fc9;color-scheme:dark}
+  :root[data-theme="winter"]{--bg:#0f2350;--text:#f4f9ff;--panel:#1b356cdd;--line:#8fc7ff66;--accent:#bfe6ff;--on:#0f2350;--light:#eef7ff;--dark:#5d8fc9;color-scheme:dark}
 [data-theme="winter"] body{background:linear-gradient(#0a1838,#1d4380) fixed}
 [data-theme="winter"] h2::after{content:" ❄︎"}[data-theme="winter"] h2::before{content:"❄︎ "}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden;display:none}
@@ -56,7 +56,7 @@ body.in section>:nth-child(2){animation-delay:.3s}body.in section>:nth-child(3){
 [data-theme="winter"] .warm{margin:14px 0 16px;text-shadow:0 -3px 0 #fff}
 [data-theme="winter"] .warm::before,[data-theme="winter"] .warm::after{content:"";position:absolute;background:no-repeat center/100% 100%;pointer-events:none}
 [data-theme="winter"] .warm::before{width:1.3em;height:1.15em;left:1.05em;top:-.75em;transform:rotate(-16deg);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2036%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M6%2028Q8%208%2022%208Q34%2010%2035%2028z%22%20fill%3D%22%23e11d48%22/%3E%3Crect%20x%3D%223%22%20y%3D%2225%22%20width%3D%2235%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%227%22%20r%3D%226%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E")}
-[data-theme="winter"] .warm::after{width:104%;height:.8em;left:-2%;bottom:-.6em;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%2034%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23e11d48%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2210%22%20stroke-dasharray%3D%228%2014%22/%3E%3Cpath%20d%3D%22M160%2014l18-2%206%2020-18%202z%22%20fill%3D%22%23e11d48%22/%3E%3C/svg%3E")}
+[data-theme="winter"] .warm::after{width:104%;height:.8em;left:-2%;bottom:-.6em;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%2034%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23e11d48%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2210%20stroke-dasharray%3D%228%2014%22/%3E%3Cpath%20d%3D%22M160%2014l18-2%206%2020-18%202z%22%20fill%3D%22%23e11d48%22/%3E%3C/svg%3E")}
 .chess{width:100%;grid-template-rows:repeat(8,minmax(0,1fr))}
 .chess div{overflow:hidden;line-height:1}
 .screen button{width:100%}
@@ -81,6 +81,7 @@ body.in section>:nth-child(2){animation-delay:.3s}body.in section>:nth-child(3){
 #who{display:flex;flex-direction:column;align-items:center;width:110px;flex:none;text-align:center;font-size:13px}#who small{opacity:.7;font-size:11px}
 .row.me{border:2px solid var(--accent)}
 body.tg #auth,body.tg #out{display:none}
+.fz{height:.74em;width:.95em;margin:0 .03em;overflow:visible}
 </style>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
@@ -91,8 +92,9 @@ body.tg #auth,body.tg #out{display:none}
   <div class="bar" role="progressbar" aria-label="Загрузка"><i id="load"></i></div>
 </div>
 <label class="toggle corner">♫<input id="music" type="checkbox" role="switch" aria-label="Музыка"><i></i></label>
+<img id="flatimg" alt="" hidden src="data:image/png;base64,...">
 <main>
-<h2><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="96" height="96"><rect width="200" height="200" rx="44" fill="#6d28d9"/><polygon fill="#ffffff" points="96.7,27.8 103.3,27.8 103.3,45.9 96.7,45.9"/><polygon fill="#ffffff" points="90.2,32.8 109.8,32.8 109.8,38.5 90.2,38.5"/><polygon fill="#ffffff" points="82.0,45.9 118.0,45.9 109.8,60.6 90.2,60.6"/><polygon fill="#ffffff" points="86.9,60.6 113.1,60.6 113.1,66.4 86.9,66.4"/><polygon fill="#ffffff" points="92.6,66.4 107.4,66.4 111.5,77.9 123.0,89.3 77.0,89.3 88.5,77.9"/><polygon fill="#ffffff" points="27.8,92.6 165.6,92.6 165.6,108.1 141.0,111.8 124.6,122.1 124.6,128.8 145.9,133.9 145.9,148.0 54.1,148.0 54.1,133.9 75.4,128.8 75.4,122.1 60.6,110.3 42.6,104.4"/><polygon fill="#fde047" points="55.7,44.2 59.8,53.3 68.8,57.4 59.8,61.5 55.7,70.5 51.6,61.5 42.6,57.4 51.6,53.3"/><polygon fill="#fde047" points="144.3,44.2 147.6,51.6 154.9,54.9 147.6,58.2 144.3,65.6 141.0,58.2 133.6,54.9 141.0,51.6"/><polygon fill="#fde047" points="154.1,72.1 156.6,77.0 161.5,79.5 156.6,82.0 154.1,86.9 151.7,82.0 146.7,79.5 151.7,77.0"/><text x="100" y="173" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="19" fill="#fff">ChessForge</text></svg><br><span class="warm">⚒︎ ChessForge ♞︎</span></h2>
+<h2><img id="logoimg" alt="ChessForge" style="width:170px;border-radius:32px" src="data:image/jpeg;base64,..."><br><span class="warm">⚒︎ Chess<svg class="fz" viewBox="-34 0 180 140" role="img" aria-label="F"><path fill="currentColor" d="M-34,14 L-8,4 L24,0 L146,0 L146,40 L82,40 L76,46 L76,60 L126,60 L126,90 L76,90 L78,104 L88,112 L112,120 L112,140 L-4,140 L-4,120 L22,112 L32,100 L34,56 L26,42 L2,36 L-18,26Z"/></svg>orge ♞︎</span></h2>
 <p id="msg"></p>
 <section id="auth">
   <input id="email" type="email" placeholder="Email">
@@ -213,16 +215,9 @@ body.tg #auth,body.tg #out{display:none}
   const pic = document.createElement("canvas");
   pic.width = pic.height = 600;
   const o = pic.getContext("2d");
-  o.scale(3, 3);
-  o.fillStyle = "#6d28d9"; o.fillRect(0, 0, 200, 200);
-  for (const p of document.querySelectorAll("h2 svg polygon")) {
-    o.fillStyle = p.getAttribute("fill");
-    o.beginPath();
-    for (const pt of p.getAttribute("points").trim().split(" ")) o.lineTo(...pt.split(",").map(Number));
-    o.fill();
-  }
-  o.fillStyle = "#fff"; o.textAlign = "center"; o.font = "800 19px system-ui,sans-serif";
-  o.fillText("ChessForge", 100, 173);
+  const img = document.getElementById("flatimg"), real = document.getElementById("logoimg");
+  const paintLogo = () => o.drawImage(img, 0, 0, 600, 600);
+  if (img.complete) paintLogo(); else img.addEventListener("load", paintLogo);
 
   // обход конём всех 25 клеток доски 5×5 без повторов
   const path = [0], steps = [[1,2],[2,1],[2,-1],[1,-2],[-1,-2],[-2,-1],[-2,1],[-1,2]];
@@ -266,7 +261,15 @@ body.tg #auth,body.tg #out{display:none}
       ctx.fillStyle = "#fff"; ctx.fillText("♞\uFE0E", x, y);
       requestAnimationFrame(frame);
     } else {
-      setTimeout(leave, 900);
+      // плоская картинка плавно переливается в реалистичную
+      let from;
+      requestAnimationFrame(function morph(time) {
+        from ??= time;
+        const k = Math.min(1, (time - from) / 1400);
+        ctx.drawImage(pic, 0, 0);
+        ctx.globalAlpha = k; ctx.drawImage(real, 0, 0, 600, 600); ctx.globalAlpha = 1;
+        if (k < 1) requestAnimationFrame(morph); else setTimeout(leave, 900);
+      });
     }
   }
   requestAnimationFrame(frame);
@@ -334,8 +337,8 @@ function show(g) {
   if (game?.id !== g.id || g.status !== "active") pre = null;
   game = g;
   openChat(g.status === "waiting" ? null : g.id);
-    chess = new Chess();
-    if (g.pgn) chess.loadPgn(g.pgn);
+  chess = new Chess();
+  if (g.pgn) chess.loadPgn(g.pgn);
   if (changed) sel = null;
   if (pre && g.status === "active" && chess.turn() === color()) {
     const next = pre; pre = null;
@@ -393,7 +396,7 @@ const LESSONS = [
   ["Король", "Ходит на одну клетку. Сходите на e2.", "4k3/8/8/8/8/8/8/4K3 w - - 0 1", "e2"],
   ["Рокировка", "Передвиньте короля на две клетки, на g1.", "4k3/8/8/8/8/8/8/4K2R w K - 0 1", "g1"],
   ["Взятие на проходе", "Чёрная пешка только что пошла d7–d5. Возьмите её пешкой, сходив на d6.", "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2", "d6"],
-    ["Мат в один ход", "Поставьте мат чёрному королю.", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a8"],
+  ["Мат в один ход", "Поставьте мат чёрному королю.", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a8"],
 ];
 let step = 0, study, pick = null, done = false;
 function lesson(n) {
@@ -433,8 +436,7 @@ function lessonTap(sq) {
 $("again").onclick = () => lesson(step);
 $("next").onclick = () => lesson(step + 1);
 $("learn").onclick = () => { lesson(0); go("lesson"); };
-
-async function send(from, to, promotion) {
+  async function send(from, to, promotion) {
   busy = true;
   show(await call({ action: "move", id: game.id, from, to, promotion }));
   busy = false;
@@ -658,7 +660,6 @@ function ask(fen, skill = 20, depth = 11, multi = 1) {
   });
   return (queue = queue.catch(() => {}).then(job));
 }
-
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 async function rateMove(move) { // move из chess.js с before/after
   const before = await ask(move.before);
@@ -863,7 +864,7 @@ if (tg?.initData) {
   const bgm = document.getElementById("bgm"), sw = document.getElementById("music");
   bgm.volume = 0.5;
   const play = () => bgm.play().catch(() => { sw.checked = false; });
-    try { sw.checked = localStorage.getItem("music") === "1"; } catch {}
+  try { sw.checked = localStorage.getItem("music") === "1"; } catch {}
   sw.onchange = () => {
     try { localStorage.setItem("music", sw.checked ? "1" : "0"); } catch {}
     if (sw.checked) play(); else bgm.pause();
@@ -875,3 +876,5 @@ if (tg?.initData) {
 </script>
 </body>
 </html>
+
+
