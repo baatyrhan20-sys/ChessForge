@@ -80,7 +80,9 @@ body.in section>:nth-child(2){animation-delay:.3s}body.in section>:nth-child(3){
 .badge.good{background:#15803d}.badge.bad{background:#dc2626}
 #who{display:flex;flex-direction:column;align-items:center;width:110px;flex:none;text-align:center;font-size:13px}#who small{opacity:.7;font-size:11px}
 .row.me{border:2px solid var(--accent)}
+body.tg #auth,body.tg #out{display:none}
 </style>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <div id="snow" aria-hidden="true"></div>
@@ -95,6 +97,10 @@ body.in section>:nth-child(2){animation-delay:.3s}body.in section>:nth-child(3){
 <section id="auth">
   <input id="email" type="email" placeholder="Email">
   <input id="pass" type="password" placeholder="Пароль (от 6 символов)">
+  <div id="codebox" hidden>
+    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Код из письма">
+    <button id="verify">Подтвердить код</button> <button id="resend">Отправить ещё раз</button>
+  </div>
   <button id="login">♞︎ Войти</button> <button id="signup">✦ Регистрация</button>
   <button id="guest" style="width:100%">♙︎ Играть как гость</button>
 </section>
@@ -160,6 +166,11 @@ body.in section>:nth-child(2){animation-delay:.3s}body.in section>:nth-child(3){
   <button data-go="menu">← Меню</button>
   <select id="ltc" aria-label="Контроль времени"><option value="rapid">Рапид</option><option value="blitz">Блиц</option><option value="bullet">Пуля</option><option value="ultra">Ультрапуля</option></select>
   <div id="ladder"></div>
+</div>
+<div class="screen" data-screen="nickname" hidden>
+  <h3>Придумайте никнейм</h3>
+  <input id="firstnick" maxlength="24" placeholder="Ваш ник">
+  <button id="savefirst">Начать играть</button>
 </div>
 <div class="screen" data-screen="profile" hidden>
   <button data-go="menu">← Меню</button>
@@ -323,8 +334,8 @@ function show(g) {
   if (game?.id !== g.id || g.status !== "active") pre = null;
   game = g;
   openChat(g.status === "waiting" ? null : g.id);
-  chess = new Chess();
-  if (g.pgn) chess.loadPgn(g.pgn);
+    chess = new Chess();
+    if (g.pgn) chess.loadPgn(g.pgn);
   if (changed) sel = null;
   if (pre && g.status === "active" && chess.turn() === color()) {
     const next = pre; pre = null;
@@ -333,8 +344,8 @@ function show(g) {
   }
   avatar($("topAv"), g.white === uid ? g.black : g.white);
   if (g.status === "waiting") say("Ищем соперника…");
-  if (g.status === "active") say
-    if (g.status === "finished") { say("Партия окончена: " + g.result); profile(); }
+  if (g.status === "active") say(chess.turn() === color() ? "Ваш ход" : "Ход соперника");
+  if (g.status === "finished") { say("Партия окончена: " + g.result); profile(); }
   draw();
 }
 
@@ -382,7 +393,7 @@ const LESSONS = [
   ["Король", "Ходит на одну клетку. Сходите на e2.", "4k3/8/8/8/8/8/8/4K3 w - - 0 1", "e2"],
   ["Рокировка", "Передвиньте короля на две клетки, на g1.", "4k3/8/8/8/8/8/8/4K2R w K - 0 1", "g1"],
   ["Взятие на проходе", "Чёрная пешка только что пошла d7–d5. Возьмите её пешкой, сходив на d6.", "4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2", "d6"],
-  ["Мат в один ход", "Поставьте мат чёрному королю.", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a8"],
+    ["Мат в один ход", "Поставьте мат чёрному королю.", "6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1", "a8"],
 ];
 let step = 0, study, pick = null, done = false;
 function lesson(n) {
@@ -518,7 +529,9 @@ sb.auth.onAuthStateChange((_e, session) => {
 
 async function auth(method) {
   const { data, error } = await sb.auth[method]({ email: $("email").value.trim(), password: $("pass").value });
-  say(error ? error.message : data.session ? "" : "Подтвердите email по письму, затем войдите");
+  const needCode = error ? error.code === "email_not_confirmed" : !data.session;
+  $("codebox").hidden = !needCode;
+  say(needCode ? "Введите код из письма" : error ? error.message : "");
 }
 function setTheme(t) {
   document.documentElement.dataset.theme = t;
@@ -534,6 +547,16 @@ $("guest").onclick = async () => {
   const { error } = await sb.auth.signInAnonymously();
   say(error ? error.message : "Вы вошли как гость");
   $("guest").disabled = false;
+};
+$("verify").onclick = async () => {
+  const { error } = await sb.auth.verifyOtp({ email: $("email").value.trim(), token: $("code").value.trim(), type: "email" });
+  if (error) return say("Неверный или устаревший код");
+  $("codebox").hidden = true;
+  say("");
+};
+$("resend").onclick = async () => {
+  const { error } = await sb.auth.resend({ type: "signup", email: $("email").value.trim() });
+  say(error ? error.message : "Письмо отправлено");
 };
 $("login").onclick = () => auth("signInWithPassword");
 $("signup").onclick = () => auth("signUp");
@@ -788,8 +811,8 @@ async function leaders() {
     row.className = "row" + (p.id === uid ? " me" : "");
     name.textContent = `${["🥇", "🥈", "🥉"][i] || i + 1 + "."} ${p.nick}`;
     elo.textContent = p[col];
-    row
-        return row;
+    row.append(name, elo);
+    return row;
   }));
 }
 $("leaders").onclick = () => { go("leaders"); leaders(); };
@@ -802,6 +825,37 @@ $("savenick").onclick = async () => {
   await profile();
   say("Ник сохранён");
 };
+
+// ===== вход через Telegram =====
+const tg = window.Telegram?.WebApp;
+async function telegramLogin() {
+  say("Входим через Telegram…");
+  const { data, error } = await sb.functions.invoke("tg", { body: { initData: tg.initData } });
+  if (error) {
+    const info = await error.context?.json?.().catch(() => null);
+    return say(info?.error || error.message);
+  }
+  const res = await sb.auth.verifyOtp({ token_hash: data.token_hash, type: "email" });
+  if (res.error) return say(res.error.message);
+  say("");
+  const me = await sb.from("profiles").select("*").eq("id", res.data.user.id).single();
+  // даём открыться меню, затем просим ник
+  if (me.data?.nick === "Игрок") setTimeout(() => go("nickname"), 50);
+}
+$("savefirst").onclick = async () => {
+  const nick = $("firstnick").value.trim();
+  if (nick.length < 2 || nick === "Игрок") return say("Ник: от 2 до 24 символов");
+  const { error } = await sb.from("profiles").update({ nick }).eq("id", uid);
+  if (error) return say(error.code === "23505" ? "Этот ник уже занят" : error.message);
+  await profile();
+  go("menu");
+};
+if (tg?.initData) {
+  tg.ready();
+  tg.expand();
+  document.body.classList.add("tg");
+  telegramLogin();
+}
 </script>
 <audio id="bgm" loop preload="none" src="snowfall_on_the_board.mp4"></audio>
 <script>
@@ -809,7 +863,7 @@ $("savenick").onclick = async () => {
   const bgm = document.getElementById("bgm"), sw = document.getElementById("music");
   bgm.volume = 0.5;
   const play = () => bgm.play().catch(() => { sw.checked = false; });
-  try { sw.checked = localStorage.getItem("music") === "1"; } catch {}
+    try { sw.checked = localStorage.getItem("music") === "1"; } catch {}
   sw.onchange = () => {
     try { localStorage.setItem("music", sw.checked ? "1" : "0"); } catch {}
     if (sw.checked) play(); else bgm.pause();
