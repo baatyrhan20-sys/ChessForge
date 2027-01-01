@@ -1,200 +1,3 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>⚒ ChessForge ♞</title>
-<style>
-:root{--bg:#fff;--text:#24143f;--panel:#f3edff;--line:#cbb8f5;--accent:#7c3aed;--on:#fff;--light:#f5f0ff;--dark:#9b72cf;color-scheme:light}
-:root[data-theme="violet"]{--bg:#2a1650;--text:#fff;--panel:#3b2370;--line:#6d4bb0;--accent:#fff;--on:#4c1d95;color-scheme:dark}
-:root[data-theme="classic"]{--bg:#161512;--text:#f3f1ed;--panel:#262421;--line:#45423c;--accent:#81b64c;--on:#14170f;--light:#ebecd0;--dark:#779556;color-scheme:dark}
-body{margin:0;padding:12px;background:var(--bg);color:var(--text);font-family:system-ui,sans-serif}
-main{max-width:480px;margin:auto}
-input,select,button{font:inherit;padding:10px;margin:4px 0;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:inherit}
-button{background:var(--accent);color:var(--on);font-weight:700}
-.chess{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1;margin:8px 0}
-.chess div{display:flex;align-items:center;justify-content:center;font-size:min(9.5vw,42px);min-width:0;min-height:0;color:#111;cursor:pointer}
-.l{background:var(--light)}.d{background:var(--dark)}
-.chess .s{outline:4px solid #f6f669;outline-offset:-4px}
-.av{width:36px;height:36px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px}
-.row{display:flex;justify-content:space-between;gap:8px}
-[hidden]{display:none!important}
-h2{text-align:center;font-size:28px;color:var(--accent);margin:8px 0}
-input,select{box-sizing:border-box;width:100%}
-#theme{width:auto}
-button{border:0;border-radius:14px;padding:12px 16px;box-shadow:0 4px 12px #0003}
-button:active{transform:scale(.96)}
-details,#auth,.row{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;margin:8px 0}
-.row{align-items:center}.row b{font-size:22px}
-#find{width:100%;font-size:18px}
-.chess{border-radius:14px;overflow:hidden;box-shadow:0 10px 28px #0005}
-#msg{text-align:center;font-weight:700;min-height:1.2em}
-#splash{position:fixed;inset:0;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:linear-gradient(150deg,#4c1d95,#7c3aed,#a78bfa);color:#fff;animation:bye .5s 11s forwards}
-.pieces span{display:inline-block;font-size:44px;animation:jump 1s infinite ease-in-out}
-.pieces span:nth-child(2){animation-delay:.1s}.pieces span:nth-child(3){animation-delay:.2s}.pieces span:nth-child(4){animation-delay:.3s}.pieces span:nth-child(5){animation-delay:.4s}.pieces span:nth-child(6){animation-delay:.5s}
-.bar{width:220px;height:8px;border-radius:8px;background:#fff4;overflow:hidden}
-.bar i{display:block;height:100%;width:0;background:#fde047}
-@keyframes jump{50%{transform:translateY(-18px) rotate(8deg)}}
-@keyframes fill{from{width:0}to{width:100%}}
-@keyframes bye{to{opacity:0;visibility:hidden}}
-@media (prefers-reduced-motion:reduce){.pieces span{animation:none}}
-  :root[data-theme="winter"]{--bg:#0f2350;--text:#f4f9ff;--panel:#1b356cdd;--line:#8fc7ff66;--accent:#bfe6ff;--on:#0f2350;--light:#eef7ff;--dark:#5d8fc9;color-scheme:dark}
-[data-theme="winter"] body{background:linear-gradient(#0a1838,#1d4380) fixed}
-[data-theme="winter"] h2::after{content:" ❄︎"}[data-theme="winter"] h2::before{content:"❄︎ "}
-#snow{position:fixed;inset:0;pointer-events:none;z-index:10;overflow:hidden;display:none}
-body:has(#splash) #snow{display:block}
-[data-theme="winter"] #snow{display:block}
-#snow i{position:absolute;top:-20px;font-style:normal;color:#fff;animation:snow linear infinite}
-@keyframes snow{to{transform:translate(30px,105vh) rotate(360deg)}}
-#splash.leave{animation:none;opacity:0;transform:scale(1.25);filter:blur(8px);pointer-events:none;transition:.7s ease}
-body.in main>*,body.in section:not([hidden])>*{animation:rise .7s cubic-bezier(.2,.8,.2,1) both}
-body.in main>:nth-child(2){animation-delay:.1s}body.in main>:nth-child(3){animation-delay:.2s}
-body.in section>:nth-child(2){animation-delay:.3s}body.in section>:nth-child(3){animation-delay:.4s}body.in section>:nth-child(n+4){animation-delay:.5s}
-@keyframes rise{from{opacity:0;transform:translateY(28px) scale(.96)}}
-@media (prefers-reduced-motion:reduce){#snow{display:none!important}body.in *{animation:none!important}}
-.warm{position:relative;display:inline-block;white-space:nowrap}
-[data-theme="winter"] .warm{margin:14px 0 16px;text-shadow:0 -3px 0 #fff}
-[data-theme="winter"] .warm::before,[data-theme="winter"] .warm::after{content:"";position:absolute;background:no-repeat center/100% 100%;pointer-events:none}
-[data-theme="winter"] .warm::before{width:1.3em;height:1.15em;left:1.05em;top:-.75em;transform:rotate(-16deg);background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2040%2036%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M6%2028Q8%208%2022%208Q34%2010%2035%2028z%22%20fill%3D%22%23e11d48%22/%3E%3Crect%20x%3D%223%22%20y%3D%2225%22%20width%3D%2235%22%20height%3D%2210%22%20rx%3D%225%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2221%22%20cy%3D%227%22%20r%3D%226%22%20fill%3D%22%23fff%22/%3E%3C/svg%3E")}
-[data-theme="winter"] .warm::after{width:104%;height:.8em;left:-2%;bottom:-.6em;background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20200%2034%22%20preserveAspectRatio%3D%22none%22%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23e11d48%22%20stroke-width%3D%2210%22%20stroke-linecap%3D%22round%22/%3E%3Cpath%20d%3D%22M4%208Q100%2024%20196%208%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%2210%20stroke-dasharray%3D%228%2014%22/%3E%3Cpath%20d%3D%22M160%2014l18-2%206%2020-18%202z%22%20fill%3D%22%23e11d48%22/%3E%3C/svg%3E")}
-.chess{width:100%;grid-template-rows:repeat(8,minmax(0,1fr))}
-.chess div{overflow:hidden;line-height:1}
-.screen button{width:100%}
-.chess div{position:relative}
-.pc{position:relative;z-index:1}
-.pc.w{color:#fff;text-shadow:0 1px 3px #0009}.pc.b{color:#111}
-.chess div.pre{background:#38bdf8}
-.co{position:absolute;font:700 10px system-ui;color:#2a1650;pointer-events:none}
-.co.rank{top:2px;left:3px}.co.file{bottom:1px;right:3px}
-.dot::after{content:"";position:absolute;width:30%;height:30%;border-radius:50%;background:#0006}
-.eat::after{content:"";position:absolute;inset:4%;border-radius:50%;border:4px solid #c81e4bcc}
-.toggle{display:flex;align-items:center;gap:12px;padding:12px 0}.toggle input{position:absolute;opacity:0;width:1px}
-.toggle i{margin-left:auto;width:52px;height:30px;border-radius:30px;background:#8888;position:relative;transition:.2s}
-.toggle i::after{content:"";position:absolute;width:24px;height:24px;top:3px;left:3px;border-radius:50%;background:#fff;transition:.2s}
-.toggle input:checked+i{background:#22c55e}.toggle input:checked+i::after{left:25px}
-.toggle.corner{position:fixed;top:calc(8px + env(safe-area-inset-top,0px));right:8px;z-index:8;gap:6px;padding:6px 8px;font-size:20px;border-radius:30px;background:var(--panel);border:1px solid var(--line);cursor:pointer}
-#chatlog{height:110px;overflow-y:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px;margin-top:8px;overflow-wrap:anywhere}
-#chatrow{display:flex;gap:8px}#chatrow input{flex:1;min-width:0}.screen #chatrow button{width:auto}
-#face{font-size:48px}#face.talk{animation:talk .35s infinite alternate}@keyframes talk{to{transform:scale(1.18) rotate(4deg)}}
-.badge{position:absolute;top:-1px;right:-1px;z-index:2;min-width:18px;padding:0 3px;border-radius:12px;font:800 12px/18px system-ui;text-align:center;color:#fff}
-.badge.good{background:#15803d}.badge.bad{background:#dc2626}
-#who{display:flex;flex-direction:column;align-items:center;width:110px;flex:none;text-align:center;font-size:13px}#who small{opacity:.7;font-size:11px}
-.row.me{border:2px solid var(--accent)}
-body.tg #auth,body.tg #out{display:none}
-.fz{height:.74em;width:.95em;margin:0 .03em;overflow:visible}
-</style>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-</head>
-<body>
-<div id="snow" aria-hidden="true"></div>
-<div id="splash">
-  <canvas id="forge" width="600" height="600" style="width:min(82vw,320px)"></canvas>
-  <div class="bar" role="progressbar" aria-label="Загрузка"><i id="load"></i></div>
-</div>
-<label class="toggle corner">♫<input id="music" type="checkbox" role="switch" aria-label="Музыка"><i></i></label>
-<img id="flatimg" alt="" hidden src="data:image/png;base64,...">
-<main>
-<h2><img id="logoimg" alt="ChessForge" style="width:170px;border-radius:32px" src="data:image/jpeg;base64,..."><br><span class="warm">⚒︎ Chess<svg class="fz" viewBox="-34 0 180 140" role="img" aria-label="F"><path fill="currentColor" d="M-34,14 L-8,4 L24,0 L146,0 L146,40 L82,40 L76,46 L76,60 L126,60 L126,90 L76,90 L78,104 L88,112 L112,120 L112,140 L-4,140 L-4,120 L22,112 L32,100 L34,56 L26,42 L2,36 L-18,26Z"/></svg>orge ♞︎</span></h2>
-<p id="msg"></p>
-<section id="auth">
-  <input id="email" type="email" placeholder="Email">
-  <input id="pass" type="password" placeholder="Пароль (от 6 символов)">
-  <div id="codebox" hidden>
-    <input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="Код из письма">
-    <button id="verify">Подтвердить код</button> <button id="resend">Отправить ещё раз</button>
-  </div>
-  <button id="login">♞︎ Войти</button> <button id="signup">✦ Регистрация</button>
-  <button id="guest" style="width:100%">♙︎ Играть как гость</button>
-</section>
-<section id="game" hidden>
-<div class="screen" data-screen="menu">
-  <button data-go="play">⚔︎ Играть</button>
-  <button data-go="bots">♞︎ Боты и тренеры</button>
-  <button id="learn">✎ Обучение</button>
-  <button id="leaders">🏆 Таблица лидеров</button>
-  <button data-go="profile">♔︎ Профиль</button>
-  <button data-go="settings">⚙︎ Настройки</button>
-  <button id="out">⏻ Выйти</button>
-</div>
-<div class="screen" data-screen="play" hidden>
-  <button data-go="menu">← Меню</button>
-  <select id="tc">
-    <option value="rapid">◷ Рапид 10+0</option><option value="blitz">⚡︎ Блиц 3+2</option>
-    <option value="bullet">➤ Пуля 1+0</option><option value="ultra">✸ Ультрапуля 0:15</option>
-  </select>
-  <button id="find">⚔︎ Найти соперника</button>
-</div>
-<div class="screen" data-screen="board" hidden>
-  <button data-go="menu">← Меню</button>
-  <div class="row"><span><img id="topAv" class="av" alt="" hidden>Соперник</span><b id="topClock"></b></div>
-  <div id="board" class="chess"></div>
-  <div class="row"><span>Вы</span><b id="botClock"></b></div>
-  <button id="analyze">⌕ Анализ партии</button>
-  <div id="review"></div>
-  <div id="chatbox">
-    <div id="chatlog"></div>
-    <div id="chatrow"><input id="chattext" maxlength="200" placeholder="Сообщение сопернику"><button id="chatsend" aria-label="Отправить">➤</button></div>
-  </div>
-  <button id="resign">⚑︎ Сдаться / отменить</button>
-</div>
-<div class="screen" data-screen="lesson" hidden>
-  <button data-go="menu">← Меню</button>
-  <h3 id="lname"></h3>
-  <div class="row"><div id="who"><span id="face">🧑‍🏫</span><b id="tname"></b><small>виртуальный тренер</small></div><span id="ltext" style="flex:1"></span></div>
-  <div id="lboard" class="chess"></div>
-  <button id="again">↺ Заново</button>
-  <button id="next" hidden>Дальше →</button>
-</div>
-<div class="screen" data-screen="bots" hidden>
-  <button data-go="menu">← Меню</button>
-  <label>Соперник<select id="bot"></select></label>
-  <label>Тренер<select id="coach"></select></label>
-  <label><input id="voice" type="checkbox" style="width:auto"> Озвучивать советы</label>
-  <button id="vstart">⚔︎ Играть с ботом</button>
-  <label>Эло тренера: <b id="eloval">800</b><input id="elo" type="range" min="100" max="3200" step="100" value="800"></label>
-  <button id="vcoach">♔︎ Играть с тренером</button>
-  <p><small>🤖 Это компьютерные программы. Названные люди в них не участвуют и их не одобряли.</small></p>
-</div>
-<div class="screen" data-screen="vs" hidden>
-  <button data-go="menu">← Меню</button>
-  <div class="row"><span id="vname"></span></div>
-  <div id="vboard" class="chess"></div>
-  <div class="row"><span id="ctext"></span></div>
-  <button id="hint">✦ Подсказка</button>
-  <button id="finish">⌕ Закончить и разобрать</button>
-  <div id="vreport"></div>
-</div>
-<div class="screen" data-screen="leaders" hidden>
-  <button data-go="menu">← Меню</button>
-  <select id="ltc" aria-label="Контроль времени"><option value="rapid">Рапид</option><option value="blitz">Блиц</option><option value="bullet">Пуля</option><option value="ultra">Ультрапуля</option></select>
-  <div id="ladder"></div>
-</div>
-<div class="screen" data-screen="nickname" hidden>
-  <h3>Придумайте никнейм</h3>
-  <input id="firstnick" maxlength="24" placeholder="Ваш ник">
-  <button id="savefirst">Начать играть</button>
-</div>
-<div class="screen" data-screen="profile" hidden>
-  <button data-go="menu">← Меню</button>
-  <div class="row"><img id="myAv" class="av" alt="" hidden><span id="me"></span></div>
-  <input id="nick" maxlength="24" placeholder="Ваш ник">
-  <button id="savenick">Сохранить ник</button>
-  <button type="button" onclick="document.getElementById('file').click()">Выбрать фото</button>
-  <input id="file" type="file" accept="image/*" hidden>
-</div>
-<div class="screen" data-screen="settings" hidden>
-  <button data-go="menu">← Меню</button>
-  <label>Тема
-    <select id="theme">
-      <option value="winter">❄︎ Зимняя</option>
-      <option value="white">Белая с фиолетовым</option>
-      <option value="violet">Фиолетовая с белым</option>
-      <option value="classic">Классическая тёмная</option>
-    </select>
-  </label>
-</div>
-</section>
-</main>
 <script>
 (() => {
   const snow = document.getElementById("snow");
@@ -436,7 +239,8 @@ function lessonTap(sq) {
 $("again").onclick = () => lesson(step);
 $("next").onclick = () => lesson(step + 1);
 $("learn").onclick = () => { lesson(0); go("lesson"); };
-  async function send(from, to, promotion) {
+
+async function send(from, to, promotion) {
   busy = true;
   show(await call({ action: "move", id: game.id, from, to, promotion }));
   busy = false;
@@ -463,10 +267,9 @@ function avatar(img, id, fresh) {
   img.hidden = true;
   if (!id) return;
   img.onload = () => { img.hidden = false; };
-  img.src = sb.storage.from("avatars").getPublicUrl(id + "/avatar.jpg").data.publicUrl + "?v=" + (fresh || Math.floor(Date.now() / 60000));
+    img.src = sb.storage.from("avatars").getPublicUrl(id + "/avatar.jpg").data.publicUrl + "?v=" + (fresh || Math.floor(Date.now() / 60000));
 }
-
-$("file").onchange = async () => {
+ $("file").onchange = async () => {
   const file = $("file").files[0];
   if (!file) return;
   if (!uid) return say("Сначала войдите");
@@ -587,7 +390,6 @@ $("find").onclick = async () => {
 $("resign").onclick = async () => {
   if (game && game.status !== "finished" && confirm("Точно?")) show(await call({ action: "resign", id: game.id }));
 };
-
 // ===== Stockfish, боты, тренеры, оценки ходов =====
 const NAJDORF = "e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3 a6", KID = "d4 Nf6 c4 g6 Nc3 Bg7 e4 d6 Nf3 O-O";
 // имя, сила, глубина, манера [допуск, взятия, шахи, вперёд], дебюты чёрными
@@ -660,6 +462,7 @@ function ask(fen, skill = 20, depth = 11, multi = 1) {
   });
   return (queue = queue.catch(() => {}).then(job));
 }
+
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 async function rateMove(move) { // move из chess.js с before/after
   const before = await ask(move.before);
@@ -876,5 +679,4 @@ if (tg?.initData) {
 </script>
 </body>
 </html>
-
 
